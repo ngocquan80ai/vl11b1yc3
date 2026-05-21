@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học liệu Tương tác: Bài 1 - Dao động điều hoà</title>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            startup: { typeset: false } 
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        .animate-fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        [v-cloak] { display: none; }
+    </style>
+</head>
+
+<body class="bg-slate-50 p-4 md:p-8 font-sans min-h-screen text-gray-800">
+    <div id="app" v-cloak class="max-w-6xl mx-auto bg-white rounded-xl shadow-xl overflow-hidden p-6 md:p-8 border border-slate-100">
+        
+        <h1 class="text-3xl font-extrabold text-center text-blue-700 mb-2 uppercase tracking-wide">
+            BÀI 1: DAO ĐỘNG ĐIỀU HOÀ
+        </h1>
+        <p class="text-center text-gray-500 mb-8 font-medium">Khảo sát các đại lượng đặc trưng — Vật lí 11 Kết nối tri thức</p>
+
+        <div class="flex flex-wrap border-b-2 border-blue-200 mb-6 gap-1 bg-slate-50 rounded-t-lg">
+            <button v-for="tab in tabs" :key="tab.id" @click="switchTab(tab.id)"
+                :class="['px-6 py-4 font-bold text-base transition-all duration-300', 
+                         currentTab === tab.id ? 'bg-blue-600 text-white shadow-md' : 'text-gray-600 hover:bg-blue-100 hover:text-blue-800']">
+                {{ tab.name }}
+            </button>
+        </div>
+
+        <div class="min-h-[500px]">
+
+            <div v-show="currentTab === 'tab1'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-4 text-blue-800 border-l-4 border-blue-600 pl-3">Khởi động: Bản đồ Khái niệm</h2>
+                <p class="mb-6 text-gray-700 text-base">Học sinh hãy kéo các định nghĩa ở cột bên phải thả vào đúng vùng phân loại đại lượng tương ứng ở cột bên trái.</p>
+                
+                <div class="flex flex-col md:flex-row gap-8">
+                    <div class="w-full md:w-1/2 flex flex-col gap-4">
+                        <h3 class="font-bold text-xl border-b-2 border-blue-200 pb-2 text-blue-600">Phân loại Đại lượng</h3>
+                        
+                        <div v-for="zone in conceptZones" :key="zone.id" 
+                             class="p-4 rounded-xl border-2 transition-colors duration-300 bg-slate-50"
+                             :class="getZoneColor(zone)">
+                            <div class="font-bold mb-3 text-base text-gray-800" v-html="zone.title"></div>
+                            
+                            <div class="min-h-[100px] bg-white rounded-lg border-dashed border-2 border-gray-400 p-2 flex flex-col gap-2 justify-center shadow-inner"
+                                 @dragover.prevent @drop="onDrop($event, zone.id)">
+                                 
+                                <div v-if="zone.items.length === 0" class="text-gray-400 text-center italic text-sm py-4">Kéo thả định nghĩa vào đây...</div>
+                                
+                                <div v-for="item in zone.items" :key="item.id"
+                                     draggable="true" @dragstart="onDragStart($event, item, zone.id)"
+                                     class="p-3 bg-white shadow-md rounded border border-blue-200 cursor-grab text-left font-medium text-blue-950 hover:bg-blue-50 transition-colors"
+                                     v-html="item.text">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="w-full md:w-1/2 flex flex-col gap-4">
+                        <h3 class="font-bold text-xl border-b-2 border-amber-200 pb-2 text-amber-600">Kho Định nghĩa</h3>
+                        
+                        <div class="bg-amber-50 p-6 rounded-xl min-h-[350px] border border-amber-200 shadow-inner"
+                             @dragover.prevent @drop="onDrop($event, 'bank')">
+                            <div class="flex flex-col gap-3 min-h-[250px]">
+                                <div v-if="formulaBank.length === 0" class="text-amber-500 font-bold text-center mt-10">Tuyệt vời! Em đã phân loại xong! 🎉</div>
+                                
+                                <div v-for="item in formulaBank" :key="item.id"
+                                     draggable="true" @dragstart="onDragStart($event, item, 'bank')"
+                                     class="p-3 bg-white shadow-md rounded-lg border-l-4 border-orange-500 cursor-grab hover:bg-orange-100 font-medium text-base transition-colors"
+                                     v-html="item.text">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab2'" class="animate-fade-in text-lg text-gray-800 leading-relaxed space-y-6">
+                <h2 class="text-2xl font-bold text-blue-800 border-l-4 border-blue-600 pl-3">Trọng tâm Kiến thức: Phương trình Dao động điều hoà</h2>
+                
+                <div class="bg-blue-50 p-5 rounded-lg border border-blue-200">
+                    <p class="mb-3">Dao động điều hoà là dao động trong đó li độ của vật là một hàm côsin (hoặc sin) của thời gian. Phương trình tổng quát được biểu diễn như sau:</p>
+                    
+                    <div v-pre class="text-center my-6 bg-white p-6 rounded shadow-md inline-block w-full text-3xl font-bold text-blue-900 border-2 border-blue-300 relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-2 h-full bg-blue-500"></div>
+                        $$ x = A \cos(\omega t + \varphi) $$
+                    </div>
+                    
+                    <h3 class="text-xl font-bold text-blue-800 mt-6 mb-4 border-b-2 border-blue-200 pb-2">Giải mã các đại lượng:</h3>
+                    
+                    <div v-pre class="grid grid-cols-1 md:grid-cols-2 gap-4 text-base font-medium text-slate-700">
+                        <div class="p-4 bg-white rounded-lg border-l-4 border-red-400 shadow-sm">
+                            <span class="font-bold text-red-600 text-lg">x: Li độ</span><br>
+                            Độ lệch của vật khỏi vị trí cân bằng tại thời điểm t.
+                        </div>
+                        <div class="p-4 bg-white rounded-lg border-l-4 border-orange-400 shadow-sm">
+                            <span class="font-bold text-orange-600 text-lg">A: Biên độ dao động</span><br>
+                            Độ lệch cực đại (A > 0), xác định giới hạn không gian dao động từ -A đến +A.
+                        </div>
+                        <div class="p-4 bg-white rounded-lg border-l-4 border-green-500 shadow-sm">
+                            <span class="font-bold text-green-600 text-lg">$\omega$: Tần số góc</span><br>
+                            Đặc trưng cho sự biến đổi nhanh hay chậm của pha dao động (Đơn vị: rad/s).
+                        </div>
+                        <div class="p-4 bg-white rounded-lg border-l-4 border-purple-500 shadow-sm">
+                            <span class="font-bold text-purple-600 text-lg">$\varphi$: Pha ban đầu</span><br>
+                            Xác định vị trí và chiều chuyển động của vật lúc t = 0 (Đơn vị: rad).
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab3'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-2 text-blue-800 border-l-4 border-blue-600 pl-3">Khảo sát Đồ thị Li độ - Thời gian ($x - t$)</h2>
+                <p class="mb-6 text-gray-700 text-base">Kéo các thanh trượt để quan sát sự thay đổi hình dáng của đường sin tương ứng với phương trình $x = A \cos(\omega t + \varphi)$.</p>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-1 bg-slate-50 p-6 rounded-xl border border-slate-300 shadow-sm flex flex-col justify-center">
+                        <h3 class="font-bold text-xl mb-6 text-gray-800 border-b pb-2">Thông số điều khiển</h3>
+                        
+                        <div class="mb-6">
+                            <label class="flex justify-between font-bold text-base mb-2 text-blue-700">
+                                <span>Biên độ ($A$)</span>
+                                <span>{{ amplitude }} cm</span>
+                            </label>
+                            <input type="range" v-model.number="amplitude" @input="updateOscillationChart" min="2" max="10" step="1" class="w-full h-3 bg-blue-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <div class="mb-6">
+                            <label class="flex justify-between font-bold text-base mb-2 text-orange-600">
+                                <span>Tần số góc ($\omega$)</span>
+                                <span>{{ omegaMultiplier }}&pi; rad/s</span>
+                            </label>
+                            <input type="range" v-model.number="omegaMultiplier" @input="updateOscillationChart" min="1" max="4" step="0.5" class="w-full h-3 bg-orange-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <div class="mb-6">
+                            <label class="flex justify-between font-bold text-base mb-2 text-purple-600">
+                                <span>Pha ban đầu ($\varphi$)</span>
+                                <span>{{ phaseMultiplier.toFixed(1) }}&pi; rad</span>
+                            </label>
+                            <input type="range" v-model.number="phaseMultiplier" @input="updateOscillationChart" min="-1" max="1" step="0.1" class="w-full h-3 bg-purple-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <div class="mt-4 bg-white p-4 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 shadow-inner">
+                            Trạng thái t=0: $x_0 = {{(amplitude * Math.cos(phaseMultiplier * Math.PI)).toFixed(1)}} \text{ cm}$
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-2 bg-white p-4 rounded-xl border border-gray-200 shadow-md">
+                        <div class="relative w-full h-[450px]">
+                            <canvas id="oscillationCanvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab4'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-4 text-blue-800 border-l-4 border-blue-600 pl-3">Đánh giá Năng lực (Phản hồi 2x2)</h2>
+                
+                <div class="flex flex-col gap-8">
+                    <div v-for="(q, qIndex) in quizData" :key="q.id" class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                        <div class="flex justify-between items-center border-b pb-3 mb-4">
+                            <span class="px-3 py-1 bg-blue-100 text-blue-800 text-xs font-bold rounded-full">Câu số {{ qIndex + 1 }}</span>
+                            <span class="px-3 py-1 bg-purple-100 text-purple-800 text-xs font-bold rounded-full">Mức độ: {{ q.level }}</span>
+                        </div>
+                        
+                        <p class="text-lg font-bold mb-4 text-slate-800 leading-snug" v-html="q.question"></p>
+                        
+                        <div v-if="q.type === 'choice'" class="flex flex-col gap-3">
+                            <div v-for="option in q.options" :key="option.id"
+                                 @click="selectOption(q, option)"
+                                 :class="['p-4 border-2 rounded-lg cursor-pointer transition-all duration-200 text-base flex items-center', getOptionClass(q, option)]">
+                                <span class="font-bold mr-3 bg-white px-3 py-1 rounded shadow-sm border border-gray-200">{{ option.id }}</span> 
+                                <span v-html="option.text"></span>
+                            </div>
+                        </div>
+
+                        <div v-if="q.type === 'input'" class="flex flex-col gap-4">
+                            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                                <label class="font-bold text-slate-700 text-base">Nhập đáp án của bạn:</label>
+                                <input type="text" v-model="q.studentAnswer" placeholder="VD: 15,7" 
+                                       class="p-2 border-2 border-slate-400 rounded-lg text-base w-full sm:w-48 focus:outline-none focus:border-blue-500 font-bold text-center shadow-sm">
+                                <button @click="checkInputAnswer(q)" class="px-6 py-2 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-colors text-base shadow-md w-full sm:w-auto">
+                                    Nộp Bài
+                                </button>
+                            </div>
+                        </div>
+
+                        <div v-if="q.isAnswered || q.selectedOption" 
+                             :class="['mt-4 p-5 rounded-lg border-l-4 animate-fade-in text-base shadow-inner', 
+                                      q.isCorrect || (q.selectedOption && q.selectedOption.isCorrect) ? 'bg-green-50 border-green-500 text-green-900' : 'bg-orange-50 border-orange-500 text-orange-900']">
+                            <h4 class="font-bold mb-1">
+                                {{ q.isCorrect || (q.selectedOption && q.selectedOption.isCorrect) ? '🎉 Chúc mừng! Phân tích logic:' : '💡 Tháo gỡ ngộ nhận vật lí:' }}
+                            </h4>
+                            <p v-html="q.type === 'choice' ? q.selectedOption.feedback : (q.isCorrect ? q.feedbackSuccess : q.feedbackError)"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const app = Vue.createApp({
+            data() {
+                return {
+                    tabs: [
+                        { id: 'tab1', name: '1. Khởi động (Kéo thả)' },
+                        { id: 'tab2', name: '2. Lý thuyết trọng tâm' },
+                        { id: 'tab3', name: '3. Mô phỏng Đồ thị' },
+                        { id: 'tab4', name: '4. Đánh giá Năng lực' }
+                    ],
+                    currentTab: 'tab1',
+
+                    // Kéo thả logic
+                    draggedItem: null,
+                    sourceZone: null,
+
+                    conceptZones: [
+                        { id: 'tg', title: 'Nhóm đặc trưng <b>Thời gian ($T, f, \\omega$)</b>', items: [] },
+                        { id: 'kg', title: 'Nhóm giới hạn <b>Không gian ($A$)</b>', items: [] },
+                        { id: 'tt', title: 'Nhóm đặc trưng <b>Trạng thái ($\\varphi$)</b>', items: [] }
+                    ],
+                    formulaBank: [
+                        { id: 'item_1', text: 'Khoảng thời gian để vật thực hiện được một dao động toàn phần.', matchId: 'tg' },
+                        { id: 'item_2', text: 'Số dao động toàn phần vật thực hiện được trong một giây.', matchId: 'tg' },
+                        { id: 'item_3', text: 'Độ lệch cực đại của vật so với vị trí cân bằng ($x_{max}$).', matchId: 'kg' },
+                        { id: 'item_4', text: 'Đại lượng quyết định vị trí và chiều chuyển động của vật ở $t=0$.', matchId: 'tt' }
+                    ],
+
+                    // Chart logic
+                    amplitude: 5,       
+                    omegaMultiplier: 2, 
+                    phaseMultiplier: 0,
+                    myChart: null,
+
+                    // Hệ thống câu hỏi 2x2 chống ảo giác LaTeX
+                    quizData: [
+                        {
+                            id: 1, level: 'Nhận biết', type: 'choice',
+                            question: 'Cho phương trình li độ $x = 5\\cos(4\\pi t + \\pi/2)$ (cm). Tần số $f$ của dao động này bằng bao nhiêu?',
+                            options: [
+                                { id: 'A', text: '$4\\pi$ Hz', isCorrect: false, feedback: '<b>Lỗi ngộ nhận:</b> $4\\pi$ là <b>tần số góc $\\omega$</b>, không phải tần số $f$. Hãy dùng công thức liên hệ $f = \\omega / 2\\pi$.' },
+                                { id: 'B', text: '$2$ Hz', isCorrect: true, feedback: '<b>Chính xác!</b> Từ phương trình ta có $\\omega = 4\\pi$ (rad/s). Suy ra $f = \\frac{\\omega}{2\\pi} = \\frac{4\\pi}{2\\pi} = 2$ (Hz).' },
+                                { id: 'C', text: '$0,5$ Hz', isCorrect: false, feedback: '<b>Nhầm lẫn đại lượng:</b> $0,5$ là <b>chu kì $T$</b> ($T = 1/f$). Đề bài đang hỏi tần số.' },
+                                { id: 'D', text: '$5$ Hz', isCorrect: false, feedback: '<b>Sai căn bản:</b> $5$ là <b>biên độ $A$</b> (đơn vị là cm), hoàn toàn không phải đại lượng đo bằng Hz.' }
+                            ],
+                            selectedOption: null, isAnswered: false, isCorrect: false
+                        },
+                        {
+                            id: 2, level: 'Thông hiểu', type: 'choice',
+                            question: 'Một vật DĐĐH có gốc toạ độ O tại vị trí cân bằng. Lúc $t=0$, vật đi qua VTCB theo chiều dương. Pha ban đầu $\\varphi$ của vật là:',
+                            options: [
+                                { id: 'A', text: '$\\pi / 2$', isCorrect: false, feedback: '<b>Lỗi xét dấu vận tốc:</b> Tại VTCB thì $\\cos(\\varphi) = 0$. Nếu $\\varphi = \\pi / 2$ thì $\\sin(\\pi / 2) > 0$, suy ra vận tốc $v = -\\omega A \\sin(\\varphi) < 0$ (vật đi theo chiều âm). Đề bài yêu cầu đi theo chiều dương!' },
+                                { id: 'B', text: '$-\\pi / 2$', isCorrect: true, feedback: '<b>Lý luận chuẩn xác!</b> Để vật ở VTCB thì $\\cos(\\varphi) = 0$. Để vật đi theo chiều dương ($v > 0$) thì $\\sin(\\varphi) < 0$. Do đó $\\varphi = -\\pi/2$ thoả mãn cả 2 điều kiện.' },
+                                { id: 'C', text: '$0$', isCorrect: false, feedback: '<b>Lỗi vị trí:</b> Nếu $\\varphi = 0$ thì $\\cos(0) = 1$, suy ra $x = A$. Vật đang ở biên dương chứ không phải VTCB.' },
+                                { id: 'D', text: '$\\pi$', isCorrect: false, feedback: '<b>Lỗi vị trí:</b> Nếu $\\varphi = \\pi$ thì $\\cos(\\pi) = -1$, suy ra $x = -A$. Vật đang ở biên âm.' }
+                            ],
+                            selectedOption: null, isAnswered: false, isCorrect: false
+                        },
+                        {
+                            id: 3, level: 'Vận dụng', type: 'choice',
+                            question: 'Một vật DĐĐH với phương trình $x = 4\\cos(2\\pi t)$ (cm). Quãng đường vật đi được trong một chu kì dao động là bao nhiêu?',
+                            options: [
+                                { id: 'A', text: '$4$ cm', isCorrect: false, feedback: '<b>Lỗi hình học:</b> 4 cm chỉ là khoảng cách từ VTCB ra tới biên. Một chu kì vật phải đi qua lại 4 lần đoạn này.' },
+                                { id: 'B', text: '$8$ cm', isCorrect: false, feedback: '<b>Mới đi được nửa đường:</b> 8 cm là quãng đường vật đi từ biên này sang biên kia (chiều dài quỹ đạo $L = 2A$). Quá trình này mới tốn $T/2$.' },
+                                { id: 'C', text: '$16$ cm', isCorrect: true, feedback: '<b>Rất tốt!</b> Bất kể xuất phát từ đâu, quãng đường vật đi được trong đúng $1$ chu kì luôn là $S = 4A$. Với $A = 4$ cm, ta có $S = 16$ cm.' },
+                                { id: 'D', text: '$0$ cm', isCorrect: false, feedback: '<b>Nhầm với độ dời:</b> Sau 1 chu kì vật về lại vị trí cũ nên <b>độ dời</b> bằng 0. Tuy nhiên <b>quãng đường</b> là độ dài quỹ đạo đã quét qua, luôn là số dương tích luỹ.' }
+                            ],
+                            selectedOption: null, isAnswered: false, isCorrect: false
+                        },
+                        {
+                            id: 4, level: 'Vận dụng cao', type: 'input',
+                            question: 'Một vật dao động điều hoà với phương trình $x = 6\\cos(10\\pi t - \\pi/3)$ (cm). Hãy tính quãng đường vật đi được trong khoảng thời gian $2\\text{ giây}$ đầu tiên?<br><span class="text-xs text-red-600 font-bold mt-2 block italic">*Nhập kết quả (đơn vị: cm) là số nguyên.*</span>',
+                            correctAnswer: '240',
+                            feedbackSuccess: '🎉 <b>Kỹ năng giải bài tập vô cùng sắc bén!</b><br>1. Chu kì dao động $T = \\frac{2\\pi}{\\omega} = \\frac{2\\pi}{10\\pi} = 0,2$ s.<br>2. Xét khoảng thời gian $t = 2$ s. Ta thấy $t = \\frac{2}{0,2} \\times T = 10 T$.<br>3. Vì $1$ chu kì vật đi được quãng đường $4A$, nên trong $10$ chu kì vật đi được: $S = 10 \\times 4A = 10 \\times 4 \\times 6 = 240$ cm.',
+                            feedbackError: '💡 <b>Tháo gỡ điểm nghẽn:</b><br>1. Trước tiên, hãy tính chu kì $T = 2\\pi / \\omega$.<br>2. Lấy thời gian đề cho ($2$ giây) chia cho $T$ xem nó bằng bao nhiêu lần chu kì (Kết quả là $10$ chu kì).<br>3. Áp dụng tính chất: Quãng đường đi trong 1 chu kì luôn là $4A$. Nhân lên nhé!',
+                            studentAnswer: '', isAnswered: false, isCorrect: false
+                        }
+                    ]
+                }
+            },
+
+            mounted() {
+                this.triggerMathJax();
+            },
+
+            methods: {
+                // Logic Kéo Thả
+                onDragStart(event, item, source) {
+                    this.draggedItem = item;
+                    this.sourceZone = source;
+                    event.dataTransfer.effectAllowed = 'move';
+                },
+                
+                onDrop(event, targetZone) {
+                    if (!this.draggedItem) return;
+
+                    if (this.sourceZone === 'bank') {
+                        this.formulaBank = this.formulaBank.filter(i => i.id !== this.draggedItem.id);
+                    } else {
+                        const zone = this.conceptZones.find(z => z.id === this.sourceZone);
+                        if (zone) zone.items = zone.items.filter(i => i.id !== this.draggedItem.id);
+                    }
+
+                    if (targetZone === 'bank') {
+                        this.formulaBank.push(this.draggedItem);
+                    } else {
+                        const zone = this.conceptZones.find(z => z.id === targetZone);
+                        if (zone) zone.items.push(this.draggedItem);
+                    }
+
+                    this.draggedItem = null;
+                    this.sourceZone = null;
+                    this.triggerMathJax();
+                },
+
+                getZoneColor(zone) {
+                    if (zone.items.length === 0) return 'border-gray-300 bg-slate-50';
+                    const isAllCorrect = zone.items.every(item => item.matchId === zone.id);
+                    return isAllCorrect ? 'bg-green-100 border-green-500 text-green-950' : 'bg-red-100 border-red-500 text-red-950';
+                },
+
+                // Logic Tabs & Chart & MathJax
+                switchTab(tabId) {
+                    this.currentTab = tabId;
+                    this.triggerMathJax();
+                    
+                    if (tabId === 'tab3') {
+                        this.$nextTick(() => {
+                            if (!this.myChart) {
+                                this.initChart();
+                            } else {
+                                this.myChart.resize(); 
+                                this.myChart.update();
+                            }
+                        });
+                    }
+                },
+
+                triggerMathJax() {
+                    this.$nextTick(() => {
+                        if (typeof MathJax !== 'undefined' && MathJax.typesetPromise) {
+                            MathJax.typesetPromise().catch((err) => console.log('MathJax Error: ', err));
+                        }
+                    });
+                },
+
+                // Logic Trắc nghiệm
+                selectOption(question, option) {
+                    question.selectedOption = option;
+                    this.triggerMathJax(); 
+                },
+
+                getOptionClass(question, option) {
+                    if (!question.selectedOption) return 'bg-slate-50 border-gray-200 hover:border-blue-400 hover:bg-blue-50';
+                    if (question.selectedOption.id === option.id) {
+                        return option.isCorrect ? 'bg-green-100 border-green-600 text-green-900 shadow-md font-medium' : 'bg-red-100 border-red-600 text-red-900 shadow-md font-medium';
+                    }
+                    return 'bg-slate-50 border-gray-200 opacity-50';
+                },
+
+                checkInputAnswer(question) {
+                    if(!question.studentAnswer) return;
+                    question.isAnswered = true;
+                    const processedAns = question.studentAnswer.trim().replace(',', '.');
+                    question.isCorrect = (processedAns === question.correctAnswer);
+                    this.triggerMathJax();
+                },
+
+                // Logic Vẽ Đồ Thị Chart.js
+                generateChartData() {
+                    const labels = [];
+                    const actualData = [];
+                    const A = this.amplitude;
+                    const w = this.omegaMultiplier * Math.PI;
+                    const phi = this.phaseMultiplier * Math.PI;
+
+                    for (let t = 0; t <= 4; t += 0.02) {
+                        labels.push(t.toFixed(2));
+                        actualData.push((A * Math.cos(w * t + phi)).toFixed(2));
+                    }
+                    return { labels, actualData };
+                },
+
+                initChart() {
+                    if (typeof Chart === 'undefined') return;
+                    const ctx = document.getElementById('oscillationCanvas').getContext('2d');
+                    const { labels, actualData } = this.generateChartData();
+
+                    this.myChart = Vue.markRaw(new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Li độ x (cm)',
+                                data: actualData,
+                                borderColor: 'rgba(37, 99, 235, 1)', 
+                                backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                                borderWidth: 3,
+                                fill: true,
+                                tension: 0.4, 
+                                pointRadius: 0
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: { duration: 0 }, // Tắt hiệu ứng để kéo slider mượt
+                            scales: {
+                                x: { 
+                                    title: { display: true, text: 'Thời gian t (s)', font: { size: 14, weight: 'bold' } },
+                                    ticks: { maxTicksLimit: 10 }
+                                },
+                                y: { 
+                                    title: { display: true, text: 'Li độ x (cm)', font: { size: 14, weight: 'bold' } },
+                                    min: -12, max: 12,
+                                    grid: { color: (ctx) => ctx.tick.value === 0 ? 'rgba(239, 68, 68, 0.5)' : 'rgba(0,0,0,0.1)', lineWidth: (ctx) => ctx.tick.value === 0 ? 2 : 1 }
+                                }
+                            },
+                            plugins: {
+                                legend: { labels: { font: { size: 13, weight: 'bold' } } }
+                            }
+                        }
+                    }));
+                },
+
+                updateOscillationChart() {
+                    if (!this.myChart) return;
+                    const { actualData } = this.generateChartData();
+                    this.myChart.data.datasets[0].data = actualData;
+                    this.myChart.update();
+                }
+            },
+
+            updated() {
+                this.triggerMathJax();
+            }
+        });
+
+        app.mount('#app');
+    </script>
+</body>
+</html>
